@@ -31,6 +31,21 @@ button.red.on{background:rgba(239,68,68,.24);border-color:#ef4444;color:#fecaca}
 .time-box{display:flex;align-items:center;gap:8px;flex:1;min-width:260px}
 input[type=range]{flex:1;accent-color:#e879f9;cursor:pointer}
 .moon-pill{font-size:.72rem;font-family:ui-monospace,monospace;color:#fde68a}
+  @media (max-width: 768px) {
+  .hud-top { top: 8px; left: 8px; right: 8px; gap: 6px; }
+  .panel { padding: 7px 10px; border-radius: 10px; width: 100%; }
+  .title { font-size: .8rem; }
+  .sub { font-size: .62rem; }
+  .curiosity-box { display: none; }
+  .stats { gap: 6px; font-size: .61rem; margin-top: 4px; max-height: 54px; overflow-y: auto; }
+  #dailyVerdictLbl { font-size: .62rem !important; gap: 6px !important; margin-top: 4px !important; padding-top: 4px !important; }
+  .controls { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+  .controls button { white-space: nowrap; flex-shrink: 0; padding: 5px 8px; font-size: .68rem; }
+  .hud-bot { bottom: 8px; left: 8px; right: 8px; }
+  .time-box { min-width: 100%; padding: 6px 10px; gap: 6px; }
+  .time-box span:first-child { display: none; }
+}
+
 </style>
 </head>
 <body>
@@ -40,7 +55,8 @@ input[type=range]{flex:1;accent-color:#e879f9;cursor:pointer}
   <div class="panel">
     <div class="title">🧲 MAGNETO • ESCALA 1:1 (WMM2025 + NOAA LIVE)</div>
     <div class="sub" id="dateLbl">--</div>
-    <div style="margin-top:5px;font-size:.71rem;color:#fbbf24;line-height:1.35;max-width:680px">
+       <div class="curiosity-box" style="margin-top:5px;font-size:.71rem;color:#fbbf24;line-height:1.35;max-width:680px">
+
       <strong>💡 Dato curioso:</strong> Antes sí aplicaba que el polo magnético estuviera en la tierra de los pingüinos, pero solo hasta <strong>1909</strong> (última vez pisado en tierra firme por la expedición de Shackleton). Así que técnicamente seguimos basados en un mapa de 1909: <strong>es más antiguo que el átomo clásico</strong> que todos conocemos (1911).
     </div>
 
@@ -670,7 +686,11 @@ function render(nowP) {
     if (document.activeElement !== sld) sld.value = ((simOffsetMs / 86400000 + 15) % 30) - 15;
   }
   const W = canvas.width = window.innerWidth * devicePixelRatio, H = canvas.height = window.innerHeight * devicePixelRatio;
-  const cx = W * 0.48, cy = H * 0.52, fPx = Math.min(W, H) * 0.85;
+    const isMobile = window.innerWidth <= 768;
+  const cx = isMobile ? W * 0.50 : W * 0.48;
+  const cy = isMobile ? H * 0.58 : H * 0.52;
+  const fPx = Math.min(W, H) * (isMobile ? 0.95 : 0.85);
+
   const curMs = Date.now() + simOffsetMs, dObj = new Date(curMs);
   const yrFrac = dObj.getUTCFullYear() + (dObj.getUTCMonth() * 30.4 + dObj.getUTCDate()) / 365.25;
 
