@@ -31,20 +31,24 @@ button.red.on{background:rgba(239,68,68,.24);border-color:#ef4444;color:#fecaca}
 .time-box{display:flex;align-items:center;gap:8px;flex:1;min-width:260px}
 input[type=range]{flex:1;accent-color:#e879f9;cursor:pointer}
 .moon-pill{font-size:.72rem;font-family:ui-monospace,monospace;color:#fde68a}
-  @media (max-width: 768px) {
-  .hud-top { top: 8px; left: 8px; right: 8px; gap: 6px; }
-  .panel { padding: 7px 10px; border-radius: 10px; width: 100%; }
-  .title { font-size: .8rem; }
-  .sub { font-size: .62rem; }
-  .curiosity-box { display: none; }
-  .stats { gap: 6px; font-size: .61rem; margin-top: 4px; max-height: 54px; overflow-y: auto; }
-  #dailyVerdictLbl { font-size: .62rem !important; gap: 6px !important; margin-top: 4px !important; padding-top: 4px !important; }
-  .controls { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
-  .controls button { white-space: nowrap; flex-shrink: 0; padding: 5px 8px; font-size: .68rem; }
-  .hud-bot { bottom: 8px; left: 8px; right: 8px; }
-  .time-box { min-width: 100%; padding: 6px 10px; gap: 6px; }
-  .time-box span:first-child { display: none; }
-}
+
+
+  body.portrait-mode .hud-top { top: 8px; left: 8px; right: 8px; flex-direction: column; gap: 6px; }
+body.portrait-mode .panel { padding: 8px 11px; border-radius: 12px; width: 100%; }
+body.portrait-mode .title { font-size: .82rem; display: flex; justify-content: space-between; align-items: center; }
+body.portrait-mode .sub { font-size: .64rem; }
+body.portrait-mode .curiosity-box,
+body.portrait-mode .stats { display: none; }
+body.portrait-mode.show-details .curiosity-box { display: block; font-size: .66rem; }
+body.portrait-mode.show-details .stats { display: flex; gap: 6px; font-size: .63rem; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(148,163,184,.18); }
+body.portrait-mode #dailyVerdictLbl { font-size: .66rem !important; margin-top: 5px !important; padding-top: 5px !important; gap: 6px !important; }
+body.portrait-mode .controls { flex-wrap: nowrap; overflow-x: auto; padding: 6px 8px; gap: 6px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+body.portrait-mode .controls::-webkit-scrollbar { display: none; }
+body.portrait-mode .controls button { white-space: nowrap; flex-shrink: 0; padding: 6px 10px; font-size: .72rem; border-radius: 10px; }
+body.portrait-mode .hud-bot { bottom: 8px; left: 8px; right: 8px; }
+body.portrait-mode .time-box { min-width: 100%; padding: 7px 10px; gap: 8px; }
+body.portrait-mode .time-box span:first-child { display: none; }
+
 
 </style>
 </head>
@@ -53,7 +57,11 @@ input[type=range]{flex:1;accent-color:#e879f9;cursor:pointer}
 
 <div class="hud-top">
   <div class="panel">
-    <div class="title">🧲 MAGNETO • ESCALA 1:1 (WMM2025 + NOAA LIVE)</div>
+      <div class="title">
+      <span>🧲 MAGNETO • ESCALA 1:1</span>
+      <button id="btnMobileInfo" onclick="document.body.classList.toggle('show-details')" style="display:none;padding:2px 7px;font-size:.64rem;border-radius:6px;background:rgba(56,189,248,.16);border-color:rgba(56,189,248,.4);color:#e0f2fe">📊 Detalles</button>
+    </div>
+
     <div class="sub" id="dateLbl">--</div>
        <div class="curiosity-box" style="margin-top:5px;font-size:.71rem;color:#fbbf24;line-height:1.35;max-width:680px">
 
@@ -496,7 +504,32 @@ const STARS = Array.from({ length: 160 }, (_, i) => {
 });
 
 const canvas = document.getElementById("sim"), ctx = canvas.getContext("2d");
-let simOffsetMs = 0, speedMult = 1, camMode = 0, lastFrame = performance.now(), camDistRE = 135.0;
+let isPortrait = window.innerHeight > window.innerWidth;
+let simOffsetMs = 0, speedMult = 1, camMode = 0, lastFrame = performance.now(), camDistRE = isPortrait ? 210.0 : 135.0;
+
+function checkOrientationLayout() {
+  isPortrait = window.innerHeight > window.innerWidth;
+  document.body.classList.toggle("portrait-mode", isPortrait);
+  const infoBtn = document.getElementById("btnMobileInfo");
+  if (infoBtn) infoBtn.style.display = isPortrait ? "inline-block" : "none";
+}
+checkOrientationLayout();
+window.addEventListener("resize", checkOrientationLayout);
+
+let pinchStartDist = 0, pinchStartZoom = camDistRE;
+canvas.addEventListener("touchstart", e => {
+  if (e.touches.length === 2) {
+    pinchStartDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    pinchStartZoom = camDistRE;
+  }
+}, { passive: true });
+canvas.addEventListener("touchmove", e => {
+  if (e.touches.length === 2 && pinchStartDist > 0) {
+    const curDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    camDistRE = Math.max(2.6, Math.min(90000, pinchStartZoom * (pinchStartDist / Math.max(10, curDist))));
+  }
+}, { passive: true });
+
 let dragYaw = 0, dragPitch = 0, isDragging = false, lastMX = 0, lastMY = 0;
 
 canvas.addEventListener("pointerdown", e => { isDragging = true; lastMX = e.clientX; lastMY = e.clientY; });
@@ -686,10 +719,13 @@ function render(nowP) {
     if (document.activeElement !== sld) sld.value = ((simOffsetMs / 86400000 + 15) % 30) - 15;
   }
   const W = canvas.width = window.innerWidth * devicePixelRatio, H = canvas.height = window.innerHeight * devicePixelRatio;
-    const isMobile = window.innerWidth <= 768;
-  const cx = isMobile ? W * 0.50 : W * 0.48;
-  const cy = isMobile ? H * 0.58 : H * 0.52;
-  const fPx = Math.min(W, H) * (isMobile ? 0.95 : 0.85);
+      let cx = W * 0.48, cy = H * 0.52, fPx = Math.min(W, H) * 0.85;
+  if (isPortrait) {
+    cx = W * 0.50;
+    cy = H * 0.57;
+    fPx = W * 1.15; // Escala basada en el ancho real del teléfono 9:16
+  }
+
 
   const curMs = Date.now() + simOffsetMs, dObj = new Date(curMs);
   const yrFrac = dObj.getUTCFullYear() + (dObj.getUTCMonth() * 30.4 + dObj.getUTCDate()) / 365.25;
