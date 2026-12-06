@@ -634,7 +634,7 @@ let userLat = 25.68, userLon = -100.31, userLabel = "Monterrey", compassOn = fal
 let showVanAllen = true, sensorOn = false, sensorUt = null, magSensorObj = null, anomalyCount = 0, lastVibMs = 0;
 let pauseInterval = null, pauseSecLeft = 120;
 
-document.getElementById("roosterLink").href = "https://kautrs." + "github.io/rooster/";
+document.getElementById("roosterLink").href = "https://kautrs." + "github.io/Rooster/";
 
 function useUserGPS() {
   const b = document.getElementById("btnGps");
@@ -751,7 +751,7 @@ function shareMagneto() {
   const yrFrac = dObj.getUTCFullYear() + (dObj.getUTCMonth() * 30.4 + dObj.getUTCDate()) / 365.25;
   const sw = SpaceWeather.get();
   const locM = WMM2025.getLocalMetrics(userLat, userLon, yrFrac, sw);
-  const url = location.protocol.startsWith("http") ? location.href : ("https://kautrs." + "github.io/rooster/");
+  const url = location.protocol.startsWith("http") ? location.href : ("https://kautrs." + "github.io/Rooster/");
   const txt = `🧲 Reporte Geofísico (${userLabel}): Escudo en ${locM.intensityUt.toFixed(2)} µT • Coord. Mag: ${Math.abs(locM.magLat).toFixed(1)}°${locM.magLat >= 0 ? "N" : "S"} • Viento Solar NOAA: ${Math.round(sw.speedKms)} km/s. Míralo en vivo en Magneto: ${url}`;
   if (navigator.share) {
     navigator.share({ title: "Magneto Geofísica", text: txt }).catch(err => {});
