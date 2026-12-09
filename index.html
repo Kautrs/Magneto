@@ -95,24 +95,33 @@ body.portrait-mode .time-box span:first-child{display:none}
 
   pInfo.appendChild(mk("div", "sub", "dateLbl", "--"));
 
+
+
+
   const cur = mk("div", "curiosity-box");
-  cur.appendChild(mk("strong", "", "", "💡 Dato curioso: "));
-  cur.appendChild(document.createTextNode("Antes sí aplicaba que el polo magnético estuviera en la tierra de los pingüinos, pero solo hasta "));
-  cur.appendChild(mk("strong", "", "", "1909"));
-  cur.appendChild(document.createTextNode(" (expedición de Shackleton). Seguimos basados en un mapa de 1909: "));
-  cur.appendChild(mk("strong", "", "", "más antiguo que el átomo clásico"));
-  cur.appendChild(document.createTextNode(" (1911)."));
+  cur.appendChild(mk("strong", "", "", "💡 Convención Física Real: "));
+  cur.appendChild(document.createTextNode("Franklin asignó los signos eléctricos a ciegas antes de conocerse el electrón. Bajo flujo real de carga ("));
+  cur.appendChild(mk("strong", "", "", "regla de la mano izquierda"));
+  cur.appendChild(document.createTextNode("), la emisión magnética nace en el "));
+  cur.appendChild(mk("strong", "", "", "Norte Ártico"));
+  cur.appendChild(document.createTextNode(" y cierra en el Sur Antártico."));
   pInfo.appendChild(cur);
 
   const stats = mk("div", "stats");
-  stats.appendChild(mk("span", "mag-em", "", "▲ Emisión: 63.8°S 135.1°E"));
-  stats.appendChild(mk("span", "mag-in", "", "▼ Entrada: 85.8°N 139.2°E"));
+  stats.appendChild(mk("span", "mag-em", "", "▲ Emisión (Norte): 85.8°N 139.2°E"));
+  stats.appendChild(mk("span", "mag-in", "", "▼ Entrada (Sur): 63.8°S 135.1°E"));
   stats.appendChild(mk("span", "mag-eq", "eqMerLbl", "│ Equinoccio: --"));
   stats.appendChild(mk("span", "mag-sw", "noaaLbl", "🌬️ NOAA: Conectando..."));
   const sKp = mk("span", "", "kp72Lbl", "⚡ 72h: Kp --"); sKp.style.cssText = "color:#fbbf24;font-weight:700"; stats.appendChild(sKp);
   const sLoc = mk("span", "", "localMagLbl", "🛡️ Escudo: -- µT"); sLoc.style.cssText = "color:#34d399;font-weight:700"; stats.appendChild(sLoc);
   const sMag = mk("span", "", "magCoordLbl", "🌐 Mag: --"); sMag.style.cssText = "color:#a5b4fc;font-weight:700"; stats.appendChild(sMag);
   pInfo.appendChild(stats);
+
+
+
+
+
+
 
   const vd = mk("div", "", "dailyVerdictLbl");
   vd.style.cssText = "margin-top:6px;padding-top:5px;border-top:1px solid rgba(148,163,184,.16);font-size:.71rem;color:#e2e8f0;display:flex;gap:10px;flex-wrap:wrap";
@@ -344,7 +353,8 @@ const AstroMagneto = (() => {
 
     const lonM = Lm + (6.289 * Math.sin(Mm) + 1.274 * Math.sin(2 * D - Mm) + 0.658 * Math.sin(2 * D)) * DEG;
     const latM = (5.145 * Math.sin(F) + 0.173 * Math.sin(2 * D - F)) * DEG;
-    const rMoonRE = 60.27 - 3.28 * Math.cos(Mm) - 0.58 * Math.cos(2 * D - Mm);
+    const rMoonRE = (60.27 + 0.000000599 * t) - 3.28 * Math.cos(Mm) - 0.58 * Math.cos(2 * D - Mm);
+
 
     const moonPosAt = (lAngle, bAngle) => {
       const xe = Math.cos(bAngle) * Math.cos(lAngle), ye = Math.cos(bAngle) * Math.sin(lAngle), ze = Math.sin(bAngle);
@@ -817,11 +827,22 @@ function render(nowP) {
   const nPole = ecefToECI(latLonToECEF(poles.nLat, poles.nLon, 1.0), astro.gmst);
   const eqVecECI = ecefToECI(latLonToECEF(0, eqLon, 1.0), astro.gmst);
 
+
+
+
   let cam;
-  if (isHelio) cam = makeCameraBasis(new Array(0, 0, -1), new Array(0, 0, 1), new Array(0, 1, 0), false);
-  else if (camMode === 0) cam = makeCameraBasis(sPole, nPole, astro.sunECI, false);
-  else if (camMode === 1) cam = makeCameraBasis(new Array(0, 0, -1), new Array(0, 0, 1), astro.sunECI, false);
-  else cam = makeCameraBasis(new Array(0, 0, -1), new Array(0, 0, 1), eqVecECI, true);
+  if (isHelio) cam = makeCameraBasis(new Array(0, 0, 1), new Array(0, 0, -1), new Array(0, 1, 0), false);
+  else if (camMode === 0) cam = makeCameraBasis(nPole, sPole, astro.sunECI, false);
+  else if (camMode === 1) cam = makeCameraBasis(new Array(0, 0, 1), new Array(0, 0, -1), astro.sunECI, false);
+  else cam = makeCameraBasis(new Array(0, 0, 1), new Array(0, 0, -1), eqVecECI, true);
+
+
+
+
+
+
+
+
 
   const sX = astro.sunECI.at(0), sY = astro.sunECI.at(1), sZ = astro.sunECI.at(2);
   const ox = isHelio ? sX * astro.rSunRE : 0;
@@ -915,13 +936,21 @@ function render(nowP) {
   }
   ctx.stroke(); ctx.restore();
 
-  // 4. Líneas RK45 + Partículas NOAA
+  // 4. Líneas RK45 + Partículas NOAA (Arcos cerrados + Líneas abiertas arrastradas por el viento solar)
   const lines = new Array();
   if (!isHelio) {
-    for (let r = 0; r < 2; r++) {
-      for (let k = 0; k < 14; k++) lines.push(AstroMagneto.traceLineRK45(ecefToECI(latLonToECEF(poles.sLat + (r === 0 ? 9 : 19), (k * 360) / 14, 1.01), astro.gmst), 1, astro.gmst, astro.sunECI, yrFrac));
+    const offsets = new Array(4, 9, 19); // 4° = líneas abiertas hacia la cola solar; 9° y 19° = arcos cerrados
+    for (let r = 0; r < offsets.length; r++) {
+      for (let k = 0; k < 14; k++) {
+        const pts = AstroMagneto.traceLineRK45(
+          ecefToECI(latLonToECEF(poles.sLat + offsets.at(r), (k * 360) / 14, 1.01), astro.gmst),
+          1, astro.gmst, astro.sunECI, yrFrac
+        );
+        lines.push(offsets.at(r) === 4 ? pts : pts.reverse());
+      }
     }
   }
+
   const plasmaPhase = ((nowP * 0.00018) * (sw.speedKms / 400)) % 1;
 
   const drawLines = (behind) => {
@@ -952,7 +981,7 @@ function render(nowP) {
     ctx.fillStyle = "rgba(251, 146, 60, 0.72)";
     for (let k = 0; k < innerSeeds; k++) {
       const lonS = (k * 360) / innerSeeds;
-      const latS = poles.sLat + 45 + (k % 3) * 4;
+      const latS = poles.nLat - 45 - (k % 3) * 4;
       const rawTrace = AstroMagneto.traceLineRK45(ecefToECI(latLonToECEF(latS, lonS, 1.03), astro.gmst), 1, astro.gmst, astro.sunECI, yrFrac, 48);
       const mirrorTrace = rawTrace.filter(pt => WMM2025.getFieldMag(pt, astro.gmst, yrFrac) <= BmCrit);
       if (mirrorTrace.length < 5) continue;
@@ -1114,12 +1143,12 @@ function render(nowP) {
     drawAuroraOval(poles.sLat, poles.sLon, "rgba(232, 121, 249, 0.75)");
     drawAuroraOval(poles.nLat, poles.nLon, "rgba(52, 211, 153, 0.75)");
 
-    const pSG = projRel(ecefToECI(latLonToECEF(-90, 0, 1.0), astro.gmst));
-    if (pSG.z > earthProj.z - 0.2) {
-      ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 1.8 * devicePixelRatio; ctx.beginPath(); ctx.moveTo(pSG.sx, pSG.sy); ctx.lineTo(pSG.sx, pSG.sy - 14 * devicePixelRatio); ctx.stroke();
-      ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.arc(pSG.sx, pSG.sy - 15 * devicePixelRatio, 3.8 * devicePixelRatio, 0, Math.PI * 2); ctx.fill();
+    const pNG = projRel(ecefToECI(latLonToECEF(90, 0, 1.0), astro.gmst));
+    if (pNG.z > earthProj.z - 0.2) {
+      ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 1.8 * devicePixelRatio; ctx.beginPath(); ctx.moveTo(pNG.sx, pNG.sy); ctx.lineTo(pNG.sx, pNG.sy - 14 * devicePixelRatio); ctx.stroke();
+      ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.arc(pNG.sx, pNG.sy - 15 * devicePixelRatio, 3.8 * devicePixelRatio, 0, Math.PI * 2); ctx.fill();
     }
-    const pEm = projRel(sPole), pIn = projRel(nPole);
+    const pEm = projRel(nPole), pIn = projRel(sPole);
     ctx.save(); ctx.setLineDash(new Array(4 * devicePixelRatio, 4 * devicePixelRatio)); ctx.strokeStyle = "rgba(248,250,252,.35)"; ctx.lineWidth = 1.2 * devicePixelRatio;
     ctx.beginPath(); ctx.moveTo(pEm.sx, pEm.sy); ctx.lineTo(pIn.sx, pIn.sy); ctx.stroke(); ctx.restore();
     const glow = (pt, col, lbl) => {
@@ -1130,7 +1159,18 @@ function render(nowP) {
       ctx.fillStyle = col; ctx.font = `700 ${10 * devicePixelRatio}px system-ui`; ctx.fillText(lbl, pt.sx + 8 * devicePixelRatio, pt.sy + 3 * devicePixelRatio);
     };
     glow(pEm, "#e879f9", "EMISIÓN (NORTE)"); glow(pIn, "#38bdf8", "ENTRADA (SUR)");
+
   }
+
+
+
+
+
+
+
+
+
+
 
   // 7. Luna 1:1
   const mProj = projRel(new Array(astro.moonECI.at(0) * astro.rMoonRE, astro.moonECI.at(1) * astro.rMoonRE, astro.moonECI.at(2) * astro.rMoonRE));
